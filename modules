@@ -59,7 +59,7 @@ for i in range(5):
 
 
 
-#Задание 2
+#Задание 4
 def encrypt_xor(text, key):
     """Шифрование XOR"""
     text_bytes = text.encode('utf-8')
@@ -146,6 +146,71 @@ if original in results:
 # Оценка сложности
 print(f"\nСложность: {len(results)} вариантов из 10000")
 print("O(10000) - очень быстро (доли секунды)")
+
+
+#  Задание 17
+from PIL import Image
+# Спрятать
+img = Image.new('RGB', (100, 100), (255,255,255))
+pix = img.load()
+msg_bits = ''.join(format(ord(c), '08b') for c in "secret") + '11111111'
+i = 0
+for y in range(100):
+    for x in range(100):
+        if i < len(msg_bits):
+            r = pix[x,y][0]
+            pix[x,y] = ((r & 254) | int(msg_bits[i]), pix[x,y][1],
+pix[x,y][2])
+            i += 1
+img.save('out.png')
+# Извлечь
+img2 = Image.open('out.png')
+pix2 = img2.load()
+bits = ''
+for y in range(100):
+    for x in range(100):
+        bits += str(pix2[x,y][0] & 1)
+text = ''
+for i in range(0, len(bits), 8):
+    b = bits[i:i+8]
+    if b == '11111111':
+        break
+    text += chr(int(b, 2))
+print(text)
+print("Изменены только младшие биты красного канала")
+print("Визуально изображение не отличимо")
+
+
+# Задание 18
+import exifread 
+import urllib.request
+
+def check(path):
+    with open(path, 'rb') as f:
+        tags = exifread.process_file(f)
+    # Проверяем наличие важных данных 
+    has_gps = 'GPS GPSLatitude' in tags
+    has_date = 'EXIF DateTimeOriginal' in tags or 'Image DateTime' in tags 
+    has_model = 'Image Make' in tags or 'Image Model' in tags
+    
+    if has_gps or has_date or has_model: 
+        print("Фото содержит личные данные!") 
+        if has_model:
+            print(f"Модель: {tags.get('Image Model', 'неизвестно')}") 
+        if has_date:
+            date = tags.get('EXIF DateTimeOriginal', tags.get('Image DateTime'))
+            print(f"Дата: {date}")
+        if has_gps:
+            print(f"GPS: есть координаты!")
+    else:
+        print("Фото безопасно, метаданных нет")
+url = "https://github.com/ianare/exif-samples/raw/master/jpg/gps/DSCN0021.jpg"; 
+urllib.request.urlretrieve(url, 'photo_with_gps.jpg') 
+print('без')
+check('guchik.jpg') 
+print('c') 
+check('photo_with_gps.jpg')
+
 
 # Задание 20
 # Простое демо гомоморфного умножения
