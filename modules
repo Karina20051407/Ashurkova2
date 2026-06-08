@@ -1,0 +1,187 @@
+# Задание 1
+import random
+import string
+import math
+
+def generate_password(length, use_digits=True, use_punct=True):
+    # Базовые символы - буквы
+    chars = string.ascii_letters
+    
+    # Добавляем цифры если нужно
+    if use_digits:
+        chars += string.digits
+    
+    # Добавляем знаки если нужно
+    if use_punct:
+        chars += string.punctuation
+    
+    # Генерируем пароль
+    password = ''.join(random.choice(chars) for _ in range(length))
+    return password
+
+def check_strength(password):
+    # Считаем энтропию
+    length = len(password)
+    
+    # Проверяем какие символы есть
+    has_digit = any(c.isdigit() for c in password)
+    has_punct = any(c in string.punctuation for c in password)
+    
+    # Размер набора символов
+    chars_count = 52  # буквы
+    if has_digit:
+        chars_count += 10
+    if has_punct:
+        chars_count += 32
+    
+    # Энтропия в битах
+    entropy = length * math.log2(chars_count)
+    
+    # Оценка стойкости
+    if entropy < 40:
+        strength = "Слабый"
+    elif entropy < 60:
+        strength = "Средний"
+    else:
+        strength = "Сильный"
+    
+    return round(entropy, 2), strength
+
+# Простая демонстрация
+print("Генератор паролей\n")
+
+# Генерируем 5 разных паролей
+for i in range(5):
+    pwd = generate_password(12)
+    entropy, strength = check_strength(pwd)
+    print(f"Пароль: {pwd}")
+    print(f"Стойкость: {strength} (энтропия: {entropy} бит)\n")
+
+
+
+#Задание 2
+def encrypt_xor(text, key):
+    """Шифрование XOR"""
+    text_bytes = text.encode('utf-8')
+    key_bytes = key.encode('utf-8')
+    
+    result = []
+    for i in range(len(text_bytes)):
+        result.append(text_bytes[i] ^ key_bytes[i % len(key_bytes)])
+    
+    return bytes(result)
+
+def decrypt_xor(data, key):
+    """Расшифровка XOR (та же операция)"""
+    key_bytes = key.encode('utf-8')
+    
+    result = []
+    for i in range(len(data)):
+        result.append(data[i] ^ key_bytes[i % len(key_bytes)])
+    
+    return bytes(result)
+
+# Демонстрация
+text = "Прикладная информатика"
+key = "КЛЮЧ"
+
+print("=" * 60)
+print(f"Исходный текст: {text}")
+print(f"Длина текста: {len(text)} символов")
+print(f"Ключ: {key}")
+print()
+
+# Шифруем
+encrypted = encrypt_xor(text, key)
+print(f"Зашифровано (hex): {encrypted.hex()}")
+print(f"Зашифровано (bytes): {encrypted}")
+print()
+
+# Расшифровываем (получаем байты)
+decrypted_bytes = decrypt_xor(encrypted, key)
+print(f"Расшифровано (bytes): {decrypted_bytes}")
+print()
+
+# Превращаем байты обратно в текст
+decrypted_text = decrypted_bytes.decode('utf-8')
+print(f"Расшифровано (текст): {decrypted_text}")
+print()
+
+# Проверка
+if text == decrypted_text:
+    print("УСПЕХ! Текст восстановлен правильно")
+else:
+    print(" ОШИБКА!")
+
+#Задание 6
+def hash_pwd(pwd):
+    """Хеш: сумма кодов символов % 10000"""
+    return sum(ord(c) for c in pwd) % 10000
+
+def crack(target):
+    """Перебираем все пароли от 0000 до 9999"""
+    found = []
+    for i in range(10000):
+        pwd = f"{i:04d}"
+        if hash_pwd(pwd) == target:
+            found.append(pwd)
+    return found
+
+# Демонстрация
+original = "3715"
+target_hash = hash_pwd(original)
+
+print(f"Хеш пароля '{original}': {target_hash}")
+print()
+
+# Взламываем
+results = crack(target_hash)
+print(f"Найдено паролей: {len(results)}")
+print(f"Примеры: {results[:3]}")
+print()
+
+if original in results:
+    print(f" Пароль '{original}' взломан!")
+
+# Оценка сложности
+print(f"\nСложность: {len(results)} вариантов из 10000")
+print("O(10000) - очень быстро (доли секунды)")
+
+# Задание 20
+# Простое демо гомоморфного умножения
+
+p = 10007  # модуль (простое число)
+k = 123    # секретный ключ (выбираем сами)
+
+# Исходные числа
+a = 5
+b = 7
+expected = a * b  # 35
+
+print("МУЛЬТИПЛИКАТИВНОЕ ГОМОМОРФНОЕ ШИФРОВАНИЕ")
+print(f"Модуль p = {p}, Ключ k = {k}\n")
+
+# Шифрование
+enc_a = (a * k) % p
+enc_b = (b * k) % p
+
+print(f"Исходные числа: a={a}, b={b}")
+print(f"Шифротексты: Enc(a)={enc_a}, Enc(b)={enc_b}")
+
+# Гомоморфное умножение
+enc_product = (enc_a * enc_b) % p
+print(f"Enc(a) × Enc(b) = {enc_product}")
+
+# Расшифровка (находим обратный элемент k²)
+k_sq = (k * k) % p
+inv_k_sq = pow(k_sq, -1, p)
+result = (enc_product * inv_k_sq) % p
+
+print(f"Расшифрованный результат: {result}")
+
+# Проверка
+if result == expected:
+    print(f"\n УСПЕХ! {a} × {b} = {expected} = {result}")
+    print("Enc(a × b) = Enc(a) ⊗ Enc(b)")
+else:
+    print(f"\n Ошибка!")
